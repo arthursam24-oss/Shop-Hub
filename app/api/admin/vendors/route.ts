@@ -1,15 +1,14 @@
 import { NextRequest } from "next/server";
-import { getSupabaseServer } from "@/lib/supabase-server";
+import { requireAdminToken } from "@/lib/admin-auth";
 
 export async function POST(request: NextRequest) {
     const body = await request.json();
-    const supabase = getSupabaseServer();
-    if (!supabase) return Response.json({ error: "Supabase is not configured" }, { status: 503 });
+    const access = await requireAdminToken(request);
+    if (access.error || !access.supabase) {
+        return Response.json({ error: access.error }, { status: access.status });
+    }
 
-    const authorization = request.headers.get("authorization") || "";
-    const token = authorization.replace(/^Bearer\s+/i, "");
-    const { data: authData, error: authError } = await supabase.auth.getUser(token);
-    if (authError || !authData.user || authData.user.user_metadata?.role !== "admin") return Response.json({ error: "Admin access required" }, { status: 403 });
+    const supabase = access.supabase;
 
     const username = String(body.username || "").trim();
     const password = String(body.password || "").trim();

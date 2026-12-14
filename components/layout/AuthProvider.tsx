@@ -12,10 +12,40 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
 
+    async function resolveUser(authUser: User | null) {
+        if (!authUser || !supabase) {
+            setUser(authUser);
+            return;
+        }
+
+        const { data: profile } = await supabase
+            .from("profiles")
+            .select("role")
+            .eq("id", authUser.id)
+            .maybeSingle();
+
+        const role = profile?.role || authUser.user_metadata?.role;
+        setUser(role ? {
+            ...authUser,
+            user_metadata: { ...authUser.user_metadata, role },
+        } : authUser);
+    }
+
     useEffect(() => {
-        if (!supabase) { setLoading(false); return; }
-        supabase.auth.getSession().then(({ data }) => { setUser(data.session?.user ?? null); setLoading(false); });
-        const { data } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
+        if (!supabase) {
+            queueMicrotask(() => setLoading(false));
+            return;
+        }
+
+        void supabase.auth.getSession().then(({ data }) => {
+            void resolveUser(data.session?.user ?? null).finally(() => setLoading(false));
+        });
+
+        const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+            setLoading(true);
+            void resolveUser(session?.user ?? null).finally(() => setLoading(false));
+        });
+
         return () => data.subscription.unsubscribe();
     }, []);
 
