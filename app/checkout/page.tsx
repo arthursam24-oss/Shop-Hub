@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { formatCurrency } from "@/lib/format";
 import { useAuth } from "@/components/layout/AuthProvider";
+import { supabase } from "@/lib/supabase";
 
 export default function CheckoutPage() {
     const router = useRouter();
@@ -25,7 +26,15 @@ export default function CheckoutPage() {
     async function submit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault(); setSubmitting(true);
         const form = new FormData(event.currentTarget);
-        const response = await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fullName: form.get("fullName"), phone: form.get("phone"), address: form.get("address"), city: form.get("city"), deliveryMethod, paymentMethod, items: cart }) });
+        const { data: sessionData } = await supabase?.auth.getSession() ?? { data: null };
+        const response = await fetch("/api/orders", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${sessionData?.session?.access_token || ""}`,
+            },
+            body: JSON.stringify({ fullName: form.get("fullName"), phone: form.get("phone"), address: form.get("address"), city: form.get("city"), deliveryMethod, paymentMethod, items: cart }),
+        });
         const order = await response.json();
         if (order.id) {
             clearCart();

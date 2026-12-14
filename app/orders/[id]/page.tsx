@@ -18,8 +18,9 @@ export default async function OrderConfirmation({ params }: { params: Promise<{ 
 
     if (error || !order) notFound();
 
-    const statusSteps = ["Pending", "Processing", "Shipped", "Delivered"];
-    const currentStatus = statusSteps.includes(order.status) ? order.status : "Pending";
+    const statusSteps = ["Pending", "Approved", "Ready for Delivery", "Delivering", "Completed"];
+    const normalizedStatus = order.status === "Delivered" ? "Completed" : order.status === "Processing" ? "Approved" : order.status === "Shipped" ? "Delivering" : order.status;
+    const currentStatus = statusSteps.includes(normalizedStatus) ? normalizedStatus : "Pending";
     const currentStep = statusSteps.indexOf(currentStatus);
 
     return (
@@ -39,9 +40,9 @@ export default async function OrderConfirmation({ params }: { params: Promise<{ 
                         <Package size={20} />Track Order
                     </h2>
                     <div className="relative px-1">
-                        <div className="absolute left-[12%] right-[12%] top-4 h-1 bg-gray-200" />
-                        <div className="absolute left-[12%] top-4 h-1 bg-[#7A1F33]" style={{ width: `${Math.max(0, currentStep) * 25.33}%` }} />
-                        <div className="relative grid grid-cols-4">
+                        <div className="absolute left-[10%] right-[10%] top-4 h-1 bg-gray-200" />
+                        <div className="absolute left-[10%] top-4 h-1 bg-[#7A1F33]" style={{ width: `${Math.max(0, currentStep) * 20}%` }} />
+                        <div className="relative grid grid-cols-5">
                             {statusSteps.map((step, index) => {
                                 const complete = index <= currentStep;
                                 return (
@@ -70,7 +71,7 @@ export default async function OrderConfirmation({ params }: { params: Promise<{ 
             </div>
             <section className="mt-5 rounded-lg bg-white p-5">
                 <h2 className="mb-3 font-black">Receipt</h2>
-                {order.items.map((item: any) => (
+                {order.items.map((item: { id: string; name: string; quantity: number; price: number; image?: string }) => (
                     <div key={item.id} className="flex gap-3 border-b py-3">
                         <img
                             src={item.image}
