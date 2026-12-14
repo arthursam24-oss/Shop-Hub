@@ -1,29 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ChevronDown, Heart, HelpCircle, Menu, Search, ShoppingCart, User } from "lucide-react";
 import { useAuth } from "@/components/layout/AuthProvider";
 import { supabase } from "@/lib/supabase";
 import { useStore } from "@/lib/store";
 
+type SearchSuggestion = { id: string; name: string; slug: string };
+
 export default function Header() {
     const router = useRouter();
+    const pathname = usePathname();
     const cart = useStore((state) => state.cart);
     const wishlist = useStore((state) => state.wishlist);
     const [query, setQuery] = useState("");
-    const [suggestions, setSuggestions] = useState<any[]>([]);
+    const [suggestions, setSuggestions] = useState<SearchSuggestion[]>([]);
     const [accountOpen, setAccountOpen] = useState(false);
     const [categoryOpen, setCategoryOpen] = useState(false);
     const count = cart.reduce((sum, item) => sum + item.quantity, 0);
     const { user } = useAuth();
 
     useEffect(() => {
-        if (!query.trim()) { setSuggestions([]); return; }
+        if (!query.trim()) {
+            const timer = setTimeout(() => setSuggestions([]), 0);
+            return () => clearTimeout(timer);
+        }
         const timer = setTimeout(async () => {
             const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
-            setSuggestions(await response.json());
+            setSuggestions(await response.json() as SearchSuggestion[]);
         }, 220);
         return () => clearTimeout(timer);
     }, [query]);
@@ -37,6 +43,8 @@ export default function Header() {
         await supabase?.auth.signOut();
         setAccountOpen(false);
     }
+
+    if (pathname?.startsWith("/admin") || pathname?.startsWith("/vendor")) return null;
 
     return (
         <header className="sticky top-0 z-50 bg-[#7A1F33] shadow-md">
