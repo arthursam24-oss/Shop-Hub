@@ -50,7 +50,7 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
                 </div>
                 <h3 className="mt-2 line-clamp-2 min-h-10 text-sm leading-5 text-gray-800">{product.name}</h3>
             </Link>
-            <div className="mt-1 flex items-end justify-between gap-2">
+            <div className="mt-2 flex flex-col gap-2 sm:mt-1 sm:flex-row sm:items-end sm:justify-between">
                 <div className="min-w-0">
                     <p className="font-bold text-gray-900">{formatCurrency(product.price)}</p>
                     {Number(product.originalPrice ?? product.original_price ?? 0) > Number(product.price) && <p className="text-xs text-gray-400 line-through">{formatCurrency(Number(product.originalPrice ?? product.original_price))}</p>}
@@ -62,7 +62,7 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
                     onClick={add}
                     disabled={product.stock <= 0}
                     aria-label={product.stock <= 0 ? `${product.name} is out of stock` : `Add ${product.name} to cart`}
-                    className="flex shrink-0 items-center justify-center rounded-md bg-[#7A1F33] px-2 py-2 text-xs font-bold text-white transition hover:bg-[#5C1727] disabled:cursor-not-allowed disabled:bg-gray-300 sm:px-3 sm:text-sm"
+                    className="flex w-full shrink-0 items-center justify-center rounded-md bg-[#7A1F33] px-2 py-2 text-xs font-bold text-white transition hover:bg-[#5C1727] disabled:cursor-not-allowed disabled:bg-gray-300 sm:w-auto sm:px-3 sm:text-sm"
                 >
                     <ShoppingCart size={15} className="mr-1" />
                     <span>{product.stock <= 0 ? "Out of Stock" : "Add to Cart"}</span>
