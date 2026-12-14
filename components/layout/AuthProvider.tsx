@@ -18,17 +18,20 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
             return;
         }
 
+        const { data: freshAuth } = await supabase.auth.getUser();
+        const freshUser = freshAuth?.user ?? authUser;
+
         const { data: profile } = await supabase
             .from("profiles")
             .select("role")
-            .eq("id", authUser.id)
+            .eq("id", freshUser.id)
             .maybeSingle();
 
-        const role = profile?.role || authUser.user_metadata?.role;
+        const role = profile?.role || freshUser.user_metadata?.role;
         setUser(role ? {
-            ...authUser,
-            user_metadata: { ...authUser.user_metadata, role },
-        } : authUser);
+            ...freshUser,
+            user_metadata: { ...freshUser.user_metadata, role },
+        } : freshUser);
     }
 
     useEffect(() => {

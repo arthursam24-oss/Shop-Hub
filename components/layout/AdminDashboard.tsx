@@ -38,7 +38,9 @@ export default function AdminDashboard() {
     const [vendor, setVendor] = useState({ businessName: "", username: "", phone: "", password: "", paymentUrl: "", description: "" });
 
     useEffect(() => {
-        if (!loading && (!user || user.user_metadata?.role !== "admin")) router.replace("/");
+        if (!loading && (!user || user.user_metadata?.role !== "admin")) {
+            router.replace("/account?mode=signin&next=%2Fadmin");
+        }
     }, [loading, user, router]);
 
     useEffect(() => {
