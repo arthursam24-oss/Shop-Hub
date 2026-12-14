@@ -18,7 +18,15 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
     if (productQuery && categoryRecord) productQuery = productQuery.eq("category_id", categoryRecord.id);
     if (productQuery && q) productQuery = productQuery.or(`name.ilike.%${q}%,brand.ilike.%${q}%,description.ilike.%${q}%`);
     if (productQuery) productQuery = sort === "low" ? productQuery.order("price", { ascending: true }) : sort === "high" ? productQuery.order("price", { ascending: false }) : sort === "new" ? productQuery.order("created_at", { ascending: false }) : productQuery.order("sold", { ascending: false });
-    const productRows = productQuery ? await productQuery : { data: [] };
+    let productRows = productQuery ? await productQuery : { data: [], error: null };
+
+    if (productRows.error) {
+        let fallbackQuery = supabase ? supabase.from("products").select("*") : null;
+        if (fallbackQuery && categoryRecord) fallbackQuery = fallbackQuery.eq("category_id", categoryRecord.id);
+        if (fallbackQuery && q) fallbackQuery = fallbackQuery.or(`name.ilike.%${q}%,brand.ilike.%${q}%,description.ilike.%${q}%`);
+        if (fallbackQuery) fallbackQuery = sort === "low" ? fallbackQuery.order("price", { ascending: true }) : sort === "high" ? fallbackQuery.order("price", { ascending: false }) : sort === "new" ? fallbackQuery.order("created_at", { ascending: false }) : fallbackQuery.order("sold", { ascending: false });
+        productRows = fallbackQuery ? await fallbackQuery : { data: [], error: null };
+    }
     const products = productRows.data || [];
 
     return (
