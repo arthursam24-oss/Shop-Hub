@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
-import { Heart, Star } from "lucide-react";
+import { Heart, ShoppingCart, Star } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { formatCurrency } from "@/lib/format";
 import { useAuth } from "@/components/layout/AuthProvider";
@@ -24,6 +24,10 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
     const { user, loading } = useAuth();
 
     function add() {
+        if (product.stock <= 0) {
+            toast.error("This item is out of stock");
+            return;
+        }
         if (!loading && !user) {
             router.push(`/account?mode=signup&next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
             toast("Sign in or create an account to add items");
@@ -46,15 +50,25 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
                 </div>
                 <h3 className="mt-2 line-clamp-2 min-h-10 text-sm leading-5 text-gray-800">{product.name}</h3>
             </Link>
-            <div className="mt-1">
-                <p className="font-bold text-gray-900">{formatCurrency(product.price)}</p>
-                {Number(product.originalPrice ?? product.original_price ?? 0) > Number(product.price) && <p className="text-xs text-gray-400 line-through">{formatCurrency(Number(product.originalPrice ?? product.original_price))}</p>}
-                <div className="mt-1 flex items-center gap-1 text-xs text-gray-500">
-                    <Star size={13} className="fill-[#E9B872] text-[#E9B872]" /><span>{product.rating}</span><span>({product.reviewCount ?? product.review_count ?? 0})</span>
+            <div className="mt-1 flex items-end justify-between gap-2">
+                <div className="min-w-0">
+                    <p className="font-bold text-gray-900">{formatCurrency(product.price)}</p>
+                    {Number(product.originalPrice ?? product.original_price ?? 0) > Number(product.price) && <p className="text-xs text-gray-400 line-through">{formatCurrency(Number(product.originalPrice ?? product.original_price))}</p>}
+                    <div className="mt-1 flex items-center gap-1 text-xs text-gray-500">
+                        <Star size={13} className="fill-[#E9B872] text-[#E9B872]" /><span>{product.rating}</span><span>({product.reviewCount ?? product.review_count ?? 0})</span>
+                    </div>
                 </div>
+                <button
+                    onClick={add}
+                    disabled={product.stock <= 0}
+                    aria-label={product.stock <= 0 ? `${product.name} is out of stock` : `Add ${product.name} to cart`}
+                    className="flex shrink-0 items-center justify-center rounded-md bg-[#7A1F33] px-2 py-2 text-xs font-bold text-white transition hover:bg-[#5C1727] disabled:cursor-not-allowed disabled:bg-gray-300 sm:px-3 sm:text-sm"
+                >
+                    <ShoppingCart size={15} className="mr-1" />
+                    <span>{product.stock <= 0 ? "Out of Stock" : "Add to Cart"}</span>
+                </button>
             </div>
             {(product.booth || product.vendor_booth) && <Link href={`/booths/${(product.booth || product.vendor_booth)?.slug}`} className="mt-1 block truncate text-xs font-bold text-[#7A1F33] hover:underline">Sold by {(product.booth || product.vendor_booth)?.business_name}</Link>}
-            <button onClick={add} className="mt-3 w-full rounded-md bg-[#7A1F33] py-2 text-sm font-bold text-white opacity-100 transition hover:bg-[#5C1727] sm:opacity-0 sm:group-hover:opacity-100">Add to Cart</button>
         </article>
     );
 }
